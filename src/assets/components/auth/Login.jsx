@@ -1,9 +1,13 @@
 // src/components/auth/Login.jsx
 import React, { useState } from "react";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
+import { authApi } from "../../../services";
+import { getErrorMessage } from "../../../utils/errorHandler";
 
 const Login = ({ onForgotPassword }) => {
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -18,15 +22,37 @@ const Login = ({ onForgotPassword }) => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Login form submitted:", formData);
-    // Handle authentication logic here
-    alert(`Login submitted with email: ${formData.email}`);
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await authApi.login({
+        email: formData.email,
+        password: formData.password,
+      });
+
+      console.log("Login successful:", response);
+      // Redirect to dashboard or handle successful login
+      window.location.href = "/dashboard";
+    } catch (error) {
+      console.error("Login failed:", error);
+      setError(getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="space-y-6">
+      {/* Error Message */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+          {error}
+        </div>
+      )}
+
       {/* Email Field */}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -100,9 +126,10 @@ const Login = ({ onForgotPassword }) => {
       {/* Submit Button */}
       <button
         onClick={handleSubmit}
-        className="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold py-3 px-4 rounded-lg hover:from-indigo-700 hover:to-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transform hover:scale-[1.02] transition-all"
+        disabled={loading}
+        className="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold py-3 px-4 rounded-lg hover:from-indigo-700 hover:to-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transform hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
       >
-        Login
+        {loading ? "Logging in..." : "Login"}
       </button>
     </div>
   );
